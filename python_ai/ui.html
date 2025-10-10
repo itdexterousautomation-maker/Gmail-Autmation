@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Dexterous Quotation UI</title>
+<style>body{font-family:Arial;margin:18px}label{display:block;margin-top:8px}textarea,input{width:100%;padding:8px}button{margin-top:8px;padding:8px}</style>
+</head>
+<body>
+<h3>Dexterous Quotation Test UI</h3>
+<label>Buyer JSON</label>
+<textarea id="buyer" rows="5">{"name":"Test Buyer","address":"Bengaluru","gstin":"","phone":"9876543210","email":"buyer@example.com"}</textarea>
+<label>Message (or leave to use items JSON)</label>
+<textarea id="message" rows="4">Please send quotation for profile 20x20 qty 10 and profile 40x40 qty 2</textarea>
+<label>Items JSON (optional, overrides message)</label>
+<textarea id="items" rows="3">[]</textarea>
+<button onclick="generate()">Generate & Download</button>
+<button onclick="process()">Process & Email</button>
+<pre id="out"></pre>
+<script>
+async function generate(){
+  const buyer=JSON.parse(document.getElementById('buyer').value);
+  const items=JSON.parse(document.getElementById('items').value||'[]');
+  const message=document.getElementById('message').value;
+  const payload={buyer, items: items.length?items:undefined, message};
+  const r=await fetch('/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  if(r.ok){
+    const blob=await r.blob(); const url=URL.createObjectURL(blob);
+    const a=document.createElement('a'); a.href=url; a.download='quotation.pdf'; document.body.appendChild(a); a.click(); a.remove();
+    document.getElementById('out').innerText='Downloaded quotation.pdf';
+  } else { document.getElementById('out').innerText='Error: '+await r.text(); }
+}
+async function process(){
+  const buyer=JSON.parse(document.getElementById('buyer').value);
+  const message=document.getElementById('message').value;
+  const payload={buyer, message, email: buyer.email};
+  const r=await fetch('/process_message',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':'REPLACE_WITH_SAME_QUOTE_API_KEY'},body:JSON.stringify(payload)});
+  const j=await r.json(); document.getElementById('out').innerText=JSON.stringify(j,null,2);
+}
+</script>
+</body></html>
